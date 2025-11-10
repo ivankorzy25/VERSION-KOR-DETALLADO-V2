@@ -4,10 +4,12 @@
 
 // Configuración de la API
 const API_CONFIG = {
-    // URL del backend - Servidor Ubuntu
-    baseURL: 'http://192.168.1.100:3001/api',
-    // Para desarrollo local:
+    // URL del backend - Servidor Ubuntu con HTTPS
+    baseURL: 'https://lista-precios.duckdns.org/api',
+    // Para desarrollo local (sin HTTPS):
     // baseURL: 'http://localhost:3001/api',
+    // Para red local directa (sin HTTPS):
+    // baseURL: 'http://192.168.1.100:3001/api',
     timeout: 30000 // 30 segundos
 };
 
