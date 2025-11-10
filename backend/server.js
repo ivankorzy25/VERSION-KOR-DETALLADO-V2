@@ -6,6 +6,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
 const jwt = require('jsonwebtoken');
+const { exec } = require('child_process');
 require('dotenv').config();
 
 const app = express();
@@ -36,6 +37,22 @@ app.use(limiter);
 // Body parser
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Función para commitear y pushear cambios a GitHub
+async function commitAndPush(message) {
+    return new Promise((resolve, reject) => {
+        exec('git add assets && git commit -m "' + message + '" && git push', { cwd: process.env.REPO_PATH }, (error, stdout, stderr) => {
+            if (error) {
+                console.error('Git error:', error);
+                // No reject, para no fallar la respuesta si git falla
+                resolve();
+            } else {
+                console.log('Git success:', stdout);
+                resolve();
+            }
+        });
+    });
+}
 
 // ============================================
 // CONFIGURACIÓN DE MULTER PARA UPLOADS
@@ -155,6 +172,9 @@ app.post('/api/images/upload', authenticateToken, upload.array('images', 10), as
             relativePath: path.relative(process.env.REPO_PATH, file.path).replace(/\\/g, '/')
         }));
 
+        // Commitear cambios a GitHub
+        await commitAndPush(`Upload ${uploadedFiles.length} image(s) for ${productName}`);
+
         res.json({
             success: true,
             message: `${uploadedFiles.length} archivo(s) subido(s) exitosamente`,
@@ -234,6 +254,9 @@ app.delete('/api/images/delete', authenticateToken, async (req, res) => {
 
         const successCount = results.filter(r => r.success).length;
 
+        // Commitear cambios a GitHub
+        await commitAndPush(`Delete ${successCount} image(s)`);
+
         res.json({
             success: true,
             message: `${successCount} de ${images.length} imagen(es) eliminada(s)`,
@@ -290,6 +313,9 @@ app.post('/api/images/reorder', authenticateToken, async (req, res) => {
                 relativePath: path.relative(process.env.REPO_PATH, finalPath).replace(/\\/g, '/')
             });
         }
+
+        // Commitear cambios a GitHub
+        await commitAndPush(`Reorder images for ${productName}`);
 
         res.json({
             success: true,
