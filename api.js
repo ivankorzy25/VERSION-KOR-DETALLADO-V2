@@ -4,8 +4,8 @@
 
 // Configuración de la API
 const API_CONFIG = {
-    // URL del backend - Servidor Ubuntu con HTTPS
-    baseURL: 'https://lista-precios.duckdns.org/api',
+    // URL del backend - Cloudflare Tunnel con HTTPS automático
+    baseURL: 'https://proxy-consideration-doll-guides.trycloudflare.com/api',
     // Para desarrollo local (sin HTTPS):
     // baseURL: 'http://localhost:3001/api',
     // Para red local directa (sin HTTPS):
