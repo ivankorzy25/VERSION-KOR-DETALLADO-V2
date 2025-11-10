@@ -18,17 +18,12 @@ const PORT = process.env.PORT || 3001;
 // Helmet para seguridad básica
 app.use(helmet());
 
-// CORS configurado para GitHub Pages
+// CORS configurado para permitir TODOS los origins
 app.use(cors({
-    origin: [
-        process.env.FRONTEND_URL,
-        'https://lista-precios.generadores.ar',
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://localhost:5500',
-        'http://127.0.0.1:5500'
-    ],
-    credentials: true
+    origin: '*', // Permitir todos los origins
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false // Debe ser false cuando origin es '*'
 }));
 
 // Rate limiting
