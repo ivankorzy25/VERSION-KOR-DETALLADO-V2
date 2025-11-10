@@ -4,8 +4,8 @@
 
 // Configuración de la API
 const API_CONFIG = {
-    // URL del backend - Cloudflare Tunnel con HTTPS automático
-    baseURL: 'https://proxy-consideration-doll-guides.trycloudflare.com/api',
+    // URL del backend - Cloudflare Tunnel (puerto 80 = Nginx con CORS)
+    baseURL: 'https://phpbb-lists-parameter-sanyo.trycloudflare.com/api',
     // Para desarrollo local (sin HTTPS):
     // baseURL: 'http://localhost:3001/api',
     // Para red local directa (sin HTTPS):
