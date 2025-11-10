@@ -10,6 +10,14 @@ const CREDENTIALS = {
 
 // Verificar sesión al cargar la página
 function checkAuthentication() {
+    // Si NO estamos en modo admin, ir directo al contenido sin login
+    if (!CONFIG.isAdminMode) {
+        sessionStorage.setItem('authenticated', 'public');
+        showMainContent();
+        return;
+    }
+    
+    // Modo admin: requiere autenticación
     const isAuthenticated = sessionStorage.getItem('authenticated') === 'true';
     if (isAuthenticated) {
         showMainContent();
@@ -1303,3 +1311,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const tables = document.querySelectorAll('.table-container');
     tables.forEach(table => observer.observe(table));
 });
+
+// ============================================
+// BOTÓN FLOTANTE PARA MODO EDICIÓN
+// ============================================
+
+// Crear botón flotante si NO estamos en modo admin
+if (!CONFIG.isAdminMode) {
+    window.addEventListener('DOMContentLoaded', function() {
+        const editButton = document.createElement('a');
+        editButton.href = CONFIG.adminURL;
+        editButton.className = 'floating-edit-button';
+        editButton.innerHTML = '🔧 Modo Edición';
+        editButton.title = 'Ir al panel de administración';
+        document.body.appendChild(editButton);
+    });
+}

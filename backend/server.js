@@ -13,18 +13,25 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // ============================================
+// CONFIGURACIÓN DE EXPRESS
+// ============================================
+
+// Confiar en el proxy de Nginx
+app.set('trust proxy', true);
+
+// ============================================
 // MIDDLEWARES DE SEGURIDAD
 // ============================================
 
 // Helmet para seguridad básica
 app.use(helmet());
 
-// CORS configurado para permitir TODOS los origins
+// CORS configurado para el dominio específico con credenciales
 app.use(cors({
-    origin: '*', // Permitir todos los origins
+    origin: 'https://lista-precios.generadores.ar',
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: false // Debe ser false cuando origin es '*'
+    credentials: true // Permitir envío de credenciales
 }));
 
 // Rate limiting
