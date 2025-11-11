@@ -26,12 +26,26 @@ app.set('trust proxy', true);
 // Helmet para seguridad básica
 app.use(helmet());
 
-// CORS configurado para el dominio específico con credenciales
+// CORS configurado para múltiples orígenes
+const allowedOrigins = [
+    'https://lista-precios.generadores.ar',  // GitHub Pages
+    'https://lista-precios.duckdns.org',     // Tu servidor
+    'http://localhost:5500',                  // Desarrollo local
+    'http://127.0.0.1:5500'                   // Desarrollo local
+];
+
 app.use(cors({
-    origin: 'https://lista-precios.generadores.ar',
+    origin: function (origin, callback) {
+        // Permitir requests sin origin (como Postman) o de orígenes permitidos
+        if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true // Permitir envío de credenciales
+    credentials: true
 }));
 
 // Rate limiting
@@ -48,13 +62,36 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Función para commitear y pushear cambios a GitHub
 async function commitAndPush(message) {
     return new Promise((resolve, reject) => {
-        exec('git add assets && git commit -m "' + message + '" && git push', { cwd: process.env.REPO_PATH }, (error, stdout, stderr) => {
+        const token = process.env.GITHUB_TOKEN;
+        const user = process.env.GITHUB_USER;
+        const repo = process.env.GITHUB_REPO;
+        
+        if (!token) {
+            console.warn('⚠️  No GitHub token configured, skipping push');
+            resolve();
+            return;
+        }
+
+        const remoteUrl = `https://${token}@github.com/${user}/${repo}.git`;
+        
+        // Configurar remote temporal, add, commit y push
+        const commands = [
+            'git remote remove temp-origin 2>/dev/null || true',
+            `git remote add temp-origin ${remoteUrl}`,
+            'git add assets',
+            `git commit -m "${message}"`,
+            'git push temp-origin main',
+            'git remote remove temp-origin'
+        ].join(' && ');
+
+        exec(commands, { cwd: process.env.REPO_PATH }, (error, stdout, stderr) => {
             if (error) {
-                console.error('Git error:', error);
-                // No reject, para no fallar la respuesta si git falla
-                resolve();
+                console.error('❌ Git error:', error.message);
+                // Cleanup en caso de error
+                exec('git remote remove temp-origin 2>/dev/null', { cwd: process.env.REPO_PATH });
+                resolve(); // No reject para no fallar la respuesta
             } else {
-                console.log('Git success:', stdout);
+                console.log('✅ Git push exitoso:', stdout);
                 resolve();
             }
         });
