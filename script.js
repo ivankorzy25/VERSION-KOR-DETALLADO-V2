@@ -1159,6 +1159,13 @@ async function addFilesFromExplorer(files) {
     }
 }
 
+
+// Abrir carpeta del producto
+function openProductFolder() {
+    if (!currentProductData) return;
+
+    const folderPath = `assets/products/generadores-nafta/${currentProductData.name.toLowerCase().replace(/\s+/g, '-')}`;
+
     alert(`📂 Carpeta del producto:\n\n${folderPath}\n\n💡 En un entorno de producción, aquí se abriría el explorador de archivos.`);
     console.log(`Carpeta: ${folderPath}`);
 }
