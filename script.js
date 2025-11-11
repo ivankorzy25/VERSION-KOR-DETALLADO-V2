@@ -93,6 +93,7 @@ async function handleLogin(event) {
                 loginScreen.style.opacity = '0';
                 setTimeout(() => {
                     showMainContent();
+                    initMainContent();
                 }, 300);
 
                 console.log('✅ Login exitoso con token JWT');
