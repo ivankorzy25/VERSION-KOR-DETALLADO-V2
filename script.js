@@ -10,15 +10,28 @@ const CREDENTIALS = {
 
 // Verificar sesión al cargar la página
 function checkAuthentication() {
+    // Detectar si estamos en el servidor (modo admin)
+    const hostname = window.location.hostname;
+    const isAdminMode = hostname === 'lista-precios.duckdns.org' || 
+                       hostname === '190.50.173.83' || 
+                       hostname === 'localhost' ||
+                       hostname === '127.0.0.1';
+    
+    console.log('🔍 Hostname:', hostname);
+    console.log('🔐 Modo Admin:', isAdminMode);
+    
     // Si NO estamos en modo admin, ir directo al contenido sin login
-    if (!CONFIG.isAdminMode) {
+    if (!isAdminMode) {
         sessionStorage.setItem('authenticated', 'public');
         showMainContent();
+        console.log('📖 Modo público - sin login requerido');
         return;
     }
     
     // Modo admin: requiere autenticación
     const isAuthenticated = sessionStorage.getItem('authenticated') === 'true';
+    console.log('✅ Autenticado:', isAuthenticated);
+    
     if (isAuthenticated) {
         showMainContent();
     } else {
