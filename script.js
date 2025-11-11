@@ -2,6 +2,15 @@
 // SISTEMA DE AUTENTICACIÓN
 // ============================================
 
+// Helper para detectar modo admin
+function isAdminMode() {
+    const hostname = window.location.hostname;
+    return hostname === 'lista-precios.duckdns.org' || 
+           hostname === '190.50.173.83' || 
+           hostname === 'localhost' ||
+           hostname === '127.0.0.1';
+}
+
 // Credenciales de acceso (puedes cambiarlas aquí)
 const CREDENTIALS = {
     username: 'admin',
@@ -12,16 +21,16 @@ const CREDENTIALS = {
 function checkAuthentication() {
     // Detectar si estamos en el servidor (modo admin)
     const hostname = window.location.hostname;
-    const isAdminMode = hostname === 'lista-precios.duckdns.org' || 
+    const _isAdminMode = hostname === 'lista-precios.duckdns.org' || 
                        hostname === '190.50.173.83' || 
                        hostname === 'localhost' ||
                        hostname === '127.0.0.1';
     
     console.log('🔍 Hostname:', hostname);
-    console.log('🔐 Modo Admin:', isAdminMode);
+    console.log("🔐 Modo Admin:", _isAdminMode);
     
     // Si NO estamos en modo admin, ir directo al contenido sin login
-    if (!isAdminMode) {
+    if (!_isAdminMode) {
         sessionStorage.setItem('authenticated', 'public');
         showMainContent();
         console.log('📖 Modo público - sin login requerido');
@@ -1052,7 +1061,7 @@ async function deleteSelectedImages() {
 
     try {
         // Llamar al backend para eliminar archivos físicamente
-        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
+        if (window.KorAPI && window.KorAPI.images && isAdminMode()) {
             const response = await window.KorAPI.images.delete(imagesToDelete);
             console.log('✅ Respuesta del backend:', response);
 
@@ -1104,7 +1113,7 @@ async function addFilesFromExplorer(files) {
 
     try {
         // Subir archivos al backend
-        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
+        if (window.KorAPI && window.KorAPI.images && isAdminMode()) {
             alert(`📤 Subiendo ${files.length} archivo(s) al servidor...`);
 
             const response = await window.KorAPI.images.upload(
@@ -1163,7 +1172,7 @@ async function saveImageChanges() {
 
     try {
         // Llamar al backend para reordenar archivos si el orden cambió
-        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
+        if (window.KorAPI && window.KorAPI.images && isAdminMode()) {
             const response = await window.KorAPI.images.reorder(
                 currentProductData.name,
                 editorImages,
@@ -1345,7 +1354,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ============================================
 
 // Crear botón flotante si NO estamos en modo admin
-if (!CONFIG.isAdminMode) {
+if (!isAdminMode()) {
     window.addEventListener('DOMContentLoaded', function() {
         const editButton = document.createElement('a');
         editButton.href = CONFIG.adminURL;
