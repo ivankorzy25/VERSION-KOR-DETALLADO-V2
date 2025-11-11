@@ -64,39 +64,50 @@ function showMainContent() {
 }
 
 // Manejar el login
-function handleLogin(event) {
+async function handleLogin(event) {
     event.preventDefault();
 
     const username = document.getElementById('username').value;
     const password = document.getElementById('password').value;
     const errorDiv = document.getElementById('loginError');
 
-    if (username === CREDENTIALS.username && password === CREDENTIALS.password) {
-        // Login exitoso
-        sessionStorage.setItem('authenticated', 'true');
-        errorDiv.classList.remove('show');
-
-        // Animación de salida
-        const loginScreen = document.getElementById('loginScreen');
-        loginScreen.style.transition = 'opacity 0.5s ease';
-        loginScreen.style.opacity = '0';
-
-        setTimeout(() => {
-            showMainContent();
-            // Inicializar todo el contenido principal
-            initMainContent();
-        }, 500);
-    } else {
-        // Login fallido
+    // Validación básica local primero
+    if (username !== CREDENTIALS.username || password !== CREDENTIALS.password) {
         errorDiv.textContent = 'Usuario o contraseña incorrectos';
         errorDiv.classList.add('show');
+        return;
+    }
 
-        // Limpiar campos
-        document.getElementById('password').value = '';
-        document.getElementById('username').focus();
+    try {
+        // Llamar al backend para obtener el token JWT
+        if (window.KorAPI && window.KorAPI.auth) {
+            const response = await window.KorAPI.auth.login(password);
+            
+            if (response.success && response.token) {
+                // Login exitoso con token del backend
+                sessionStorage.setItem('authenticated', 'true');
+                errorDiv.classList.remove('show');
+
+                // Animación de salida
+                const loginScreen = document.getElementById('loginScreen');
+                loginScreen.style.opacity = '0';
+                setTimeout(() => {
+                    showMainContent();
+                }, 300);
+
+                console.log('✅ Login exitoso con token JWT');
+            } else {
+                throw new Error('No se recibió token del servidor');
+            }
+        } else {
+            throw new Error('API no disponible');
+        }
+    } catch (error) {
+        console.error('❌ Error en login:', error);
+        errorDiv.textContent = 'Error al conectar con el servidor';
+        errorDiv.classList.add('show');
     }
 }
-
 // Cerrar sesión (función opcional para agregar un botón de logout si lo necesitas)
 function logout() {
     sessionStorage.removeItem('authenticated');
