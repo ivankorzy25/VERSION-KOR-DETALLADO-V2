@@ -2,14 +2,12 @@
 // API CLIENT PARA BACKEND
 // ============================================
 
-// Configuración de la API
+// Configuración de la API basada en CONFIG
 const API_CONFIG = {
-    // URL del backend - Cloudflare Tunnel (puerto 80 = Nginx con CORS)
-    baseURL: 'https://phpbb-lists-parameter-sanyo.trycloudflare.com/api',
-    // Para desarrollo local (sin HTTPS):
-    // baseURL: 'http://localhost:3001/api',
-    // Para red local directa (sin HTTPS):
-    // baseURL: 'http://192.168.1.100:3001/api',
+    // URL del backend - usa la config del sistema
+    baseURL: (typeof CONFIG !== 'undefined' && CONFIG.apiBaseURL) 
+        ? CONFIG.apiBaseURL 
+        : 'https://lista-precios.duckdns.org/api',
     timeout: 30000 // 30 segundos
 };
 

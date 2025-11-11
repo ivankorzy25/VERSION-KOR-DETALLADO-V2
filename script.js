@@ -1030,40 +1030,56 @@ async function deleteSelectedImages() {
     const confirmed = confirm(`¿Estás seguro de eliminar ${checkboxes.length} imagen(es)?`);
     if (!confirmed) return;
 
-    // Obtener índices seleccionados y ordenarlos en orden descendente
+    // Obtener índices seleccionados
     const indices = Array.from(checkboxes)
-        .map(cb => parseInt(cb.dataset.index))
-        .sort((a, b) => b - a);
+        .map(cb => parseInt(cb.dataset.index));
 
     // Obtener rutas de las imágenes a eliminar
     const imagesToDelete = indices.map(index => editorImages[index]);
 
     try {
         // Llamar al backend para eliminar archivos físicamente
-        if (window.KorAPI && window.KorAPI.images) {
+        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
             const response = await window.KorAPI.images.delete(imagesToDelete);
-            console.log('Respuesta del backend:', response);
+            console.log('✅ Respuesta del backend:', response);
+
+            // Recargar las imágenes frescas desde el servidor
+            if (currentProductData) {
+                const freshData = await window.KorAPI.images.list(
+                    currentProductData.name,
+                    'generadores-nafta'
+                );
+                
+                if (freshData.success && freshData.images) {
+                    // Actualizar con datos frescos del servidor
+                    editorImages = freshData.images.map(img => img.relativePath);
+                    renderEditorGrid();
+                }
+            }
+
+            alert(`✅ ${imagesToDelete.length} imagen(es) eliminada(s) exitosamente`);
+        } else {
+            // Fallback: eliminar solo localmente
+            const sortedIndices = indices.sort((a, b) => b - a);
+            sortedIndices.forEach(index => {
+                editorImages.splice(index, 1);
+            });
+            renderEditorGrid();
+            alert(`✅ ${indices.length} imagen(es) eliminada(s) localmente`);
         }
-
-        // Eliminar del array local de mayor a menor para no afectar los índices
-        indices.forEach(index => {
-            editorImages.splice(index, 1);
-        });
-
-        renderEditorGrid();
-        alert(`✅ ${indices.length} imagen(es) eliminada(s) del servidor`);
     } catch (error) {
-        console.error('Error al eliminar imágenes:', error);
-        alert(`❌ Error al eliminar imágenes del servidor: ${error.message}\n\nSe eliminaron localmente, pero debes actualizar manualmente en el servidor.`);
+        console.error('❌ Error al eliminar imágenes:', error);
+        alert(`❌ Error al eliminar imágenes del servidor: ${error.message}\n\nSe eliminaron localmente, pero debes actualizar manualmente.`);
 
         // Eliminar localmente aunque falle el backend
-        indices.forEach(index => {
+        const sortedIndices = indices.sort((a, b) => b - a);
+        sortedIndices.forEach(index => {
             editorImages.splice(index, 1);
         });
         renderEditorGrid();
     }
 }
-
+// Agregar archivos desde el explorador
 // Agregar archivos desde el explorador
 async function addFilesFromExplorer(files) {
     if (!files || files.length === 0) return;
@@ -1075,7 +1091,7 @@ async function addFilesFromExplorer(files) {
 
     try {
         // Subir archivos al backend
-        if (window.KorAPI && window.KorAPI.images) {
+        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
             alert(`📤 Subiendo ${files.length} archivo(s) al servidor...`);
 
             const response = await window.KorAPI.images.upload(
@@ -1084,17 +1100,21 @@ async function addFilesFromExplorer(files) {
                 'generadores-nafta'
             );
 
-            console.log('Respuesta del backend:', response);
+            console.log('✅ Respuesta del backend:', response);
 
-            // Agregar las nuevas rutas al array local
-            if (response.success && response.files) {
-                response.files.forEach(file => {
-                    editorImages.push(file.relativePath);
-                });
+            // Recargar las imágenes frescas desde el servidor
+            const freshData = await window.KorAPI.images.list(
+                currentProductData.name,
+                'generadores-nafta'
+            );
+            
+            if (freshData.success && freshData.images) {
+                // Actualizar con datos frescos del servidor
+                editorImages = freshData.images.map(img => img.relativePath);
+                renderEditorGrid();
             }
 
-            renderEditorGrid();
-            alert(`✅ ${files.length} archivo(s) subido(s) al servidor exitosamente`);
+            alert(`✅ ${files.length} archivo(s) subido(s) exitosamente`);
         } else {
             // Fallback: convertir a base64 si no hay API
             let addedCount = 0;
@@ -1112,16 +1132,10 @@ async function addFilesFromExplorer(files) {
             });
         }
     } catch (error) {
-        console.error('Error al subir archivos:', error);
-        alert(`❌ Error al subir archivos al servidor: ${error.message}`);
+        console.error('❌ Error al subir archivos:', error);
+        alert(`❌ Error al subir archivos: ${error.message}`);
     }
 }
-
-// Abrir carpeta del producto
-function openProductFolder() {
-    if (!currentProductData) return;
-
-    const folderPath = `assets/products/generadores-nafta/${currentProductData.name.toLowerCase().replace(/\s+/g, '-')}`;
 
     alert(`📂 Carpeta del producto:\n\n${folderPath}\n\n💡 En un entorno de producción, aquí se abriría el explorador de archivos.`);
     console.log(`Carpeta: ${folderPath}`);
@@ -1136,44 +1150,45 @@ async function saveImageChanges() {
 
     try {
         // Llamar al backend para reordenar archivos si el orden cambió
-        if (window.KorAPI && window.KorAPI.images) {
-            // alert(`💾 Guardando orden de imágenes en el servidor...`);
-
+        if (window.KorAPI && window.KorAPI.images && CONFIG.isAdminMode) {
             const response = await window.KorAPI.images.reorder(
                 currentProductData.name,
                 editorImages,
                 'generadores-nafta'
             );
 
-            console.log('Respuesta del backend (reorder):', response);
+            console.log('✅ Respuesta del backend (reorder):', response);
+
+            // Recargar las imágenes frescas desde el servidor
+            const freshData = await window.KorAPI.images.list(
+                currentProductData.name,
+                'generadores-nafta'
+            );
+            
+            if (freshData.success && freshData.images) {
+                // Actualizar con datos frescos del servidor
+                editorImages = freshData.images.map(img => img.relativePath);
+                currentProductImages = [...editorImages];
+            }
+        } else {
+            // Modo público: solo actualizar local
+            currentProductImages = [...editorImages];
         }
 
-        // Actualizar imágenes del producto actual
-        currentProductImages = [...editorImages];
-
-        // Reinicializar carrusel
+        // Reinicializar carrusel con datos actualizados
         initCarousel(currentProductImages);
 
         // Cerrar editor
         closeImageEditor();
 
-        alert(`✅ Cambios guardados en el servidor exitosamente.`);
+        alert(`✅ Cambios guardados exitosamente.`);
 
-        // Mostrar en consola el array actualizado
-        console.log('Array actualizado de imágenes:');
-        console.log(JSON.stringify(editorImages));
+        console.log('✅ Array actualizado de imágenes:', editorImages);
     } catch (error) {
-        console.error('Error al guardar cambios:', error);
-
-        // Guardar localmente aunque falle el backend
-        currentProductImages = [...editorImages];
-        initCarousel(currentProductImages);
-        closeImageEditor();
-
-        alert(`⚠️ Cambios guardados localmente.\n\nError al sincronizar con el servidor: ${error.message}\n\nPara hacerlos permanentes, actualiza el HTML manualmente.`);
+        console.error('❌ Error al guardar cambios:', error);
+        alert(`❌ Error al guardar cambios: ${error.message}`);
     }
 }
-
 // Event listeners
 document.addEventListener('DOMContentLoaded', () => {
     // Botón abrir editor
